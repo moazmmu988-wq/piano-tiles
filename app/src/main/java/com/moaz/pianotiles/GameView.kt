@@ -428,6 +428,13 @@ class GameView(context: Context) : View(context) {
         drawHitLine(canvas, w, h)
         drawRipples(canvas, w, h)
 
+        // Soft dark scrim behind the HUD so white text stays readable over white tiles.
+        bgPaint.shader = LinearGradient(
+            0f, 0f, 0f, h * 0.30f, 0x77000000.toInt(), 0x00000000, Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w, h * 0.30f, bgPaint)
+        bgPaint.shader = null
+
         // Score
         boldPaint.color = Color.WHITE
         boldPaint.alpha = 255
@@ -445,18 +452,17 @@ class GameView(context: Context) : View(context) {
         }
 
         // Progress / timer
-        textPaint.typeface = regular
-        textPaint.color = Color.WHITE
-        textPaint.alpha = 210
-        textPaint.textSize = w * 0.045f
+        boldPaint.color = Color.WHITE
+        boldPaint.alpha = 235
+        boldPaint.textSize = w * 0.045f
         if (engine.mode == Mode.CLASSIC) {
-            canvas.drawText("${engine.tilesHit}/${GameEngine.CLASSIC_TILES}", w * 0.14f, h * 0.055f, textPaint)
+            canvas.drawText("${engine.tilesHit}/${GameEngine.CLASSIC_TILES}", w * 0.14f, h * 0.055f, boldPaint)
         } else {
-            canvas.drawText("∞", w * 0.14f, h * 0.055f, textPaint)
+            canvas.drawText("∞", w * 0.14f, h * 0.055f, boldPaint)
         }
         val secs = engine.elapsed
         val shown = if (engine.mode == Mode.CLASSIC) String.format("%.1f", secs) else String.format("%.0f", secs)
-        canvas.drawText(shown, w * 0.86f, h * 0.055f, textPaint)
+        canvas.drawText(shown, w * 0.86f, h * 0.055f, boldPaint)
     }
 
     private var drawCanvas: Canvas? = null
