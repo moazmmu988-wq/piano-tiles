@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
+import android.util.Log
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.min
@@ -38,6 +39,7 @@ class PianoSynth {
     private val lock = Any()
     private val voices = ArrayList<Voice>()
     private var clock = 0L
+    @Volatile private var firstWriteLogged = false
     @Volatile var notesPlayed = 0
         private set
 
@@ -78,8 +80,10 @@ class PianoSynth {
             track = t
         } catch (e: Throwable) {
             track = null
+            Log.i("PianoTiles", "AUDIO_INIT ok=false err=${e.javaClass.simpleName}")
         }
         running = true
+        Log.i("PianoTiles", "AUDIO_INIT ok=${track != null} rate=$RATE")
         thread = Thread({ renderLoop() }, "piano-synth").apply {
             priority = Thread.MAX_PRIORITY
             start()
@@ -118,7 +122,11 @@ class PianoSynth {
                 clock += BLOCK
             }
             try {
-                tr.write(buf, 0, BLOCK, AudioTrack.WRITE_BLOCKING)
+                val n = tr.write(buf, 0, BLOCK, AudioTrack.WRITE_BLOCKING)
+                if (n > 0 && !firstWriteLogged) {
+                    firstWriteLogged = true
+                    Log.i("PianoTiles", "AUDIO_FIRST_WRITE n=$n state=${tr.playState}")
+                }
             } catch (_: Throwable) {
                 break
             }

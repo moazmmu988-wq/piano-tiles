@@ -73,11 +73,14 @@ adb exec-out screencap -p > screens/06-theme.png
 CRASH=$(adb logcat -d | grep -c 'FATAL EXCEPTION' || true)
 echo "CRASHES=$CRASH"
 AUDIO=$(logs | grep 'END ' | sed 's/.*audio_played=//' | sed 's/ .*//' | head -1)
-echo "AUDIO_FRAMES=${AUDIO:-none}"
+NOTES=$(logs | grep 'END ' | sed 's/.*notes=//' | sed 's/ .*//' | head -1)
+echo "AUDIO_FRAMES=${AUDIO:-none} NOTES=${NOTES:-none}"
+echo "AUDIO_INIT: $(logs | grep 'AUDIO_INIT' | tail -1)"
 BEST=$(echo "$MENU" | sed 's/.*best_classic=//' | sed 's/ .*//')
 echo "BEST_CLASSIC=${BEST:-none}"
 
 if [ "$CRASH" != "0" ]; then echo "FAIL: crash in logcat"; exit 1; fi
-if [ "${AUDIO:-0}" = "0" ]; then echo "FAIL: audio never rendered"; exit 1; fi
+if [ "${NOTES:-0}" = "0" ]; then echo "FAIL: no notes were played"; exit 1; fi
+if ! logs | grep -q 'AUDIO_FIRST_WRITE'; then echo "FAIL: audio track never rendered a frame"; exit 1; fi
 if [ "${BEST:-0}" = "0" ]; then echo "FAIL: best score did not persist"; exit 1; fi
 echo "VERIFY OK"
