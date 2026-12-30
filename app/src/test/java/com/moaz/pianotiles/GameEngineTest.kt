@@ -67,15 +67,15 @@ class GameEngineTest {
         fast.start(Mode.CLASSIC)
         var frames = 0
         var taps = 0
-        while (taps < 20 && frames < 2000) {
+        while (taps < 35 && frames < 2000) {
             if (frames % 5 == 0) {
                 fast.nextTarget()?.let { t -> fast.tap(t.column); taps++ }
             }
             fast.update(1f / 60f)
             frames++
         }
-        assertTrue("expected at least 20 taps, got $taps", taps == 20)
-        assertTrue("speed should climb", fast.targetSpeed() > v0 * 1.4f)
+        assertTrue("expected at least 35 taps, got $taps", taps == 35)
+        assertTrue("speed should climb", fast.targetSpeed() > v0 * 1.8f)
     }
 
     @Test
