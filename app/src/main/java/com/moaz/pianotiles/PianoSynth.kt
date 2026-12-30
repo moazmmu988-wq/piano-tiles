@@ -150,8 +150,8 @@ class PianoSynth {
     /** step 0 is the root; each step walks up a pentatonic scale, octave by octave. */
     fun note(step: Int, velocity: Float = 1f) {
         if (!running) return
-        val s = step.coerceIn(0, 40)
-        val octave = s / PENTATONIC.size
+        val s = step.coerceAtLeast(0)
+        val octave = (s / PENTATONIC.size) % 3
         val semi = PENTATONIC[s % PENTATONIC.size] + 12 * octave
         val freq = 220.0 * 2.0.pow(semi / 12.0)
         val decay = 2.6 + semi * 0.06

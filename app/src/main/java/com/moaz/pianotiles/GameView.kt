@@ -92,7 +92,7 @@ class GameView(context: Context) : View(context) {
         textPaint.textAlign = Paint.Align.CENTER
         boldPaint.typeface = bold
         boldPaint.textAlign = Paint.Align.CENTER
-        boldPaint.setShadowLayer(dp(8f), 0f, dp(2f), 0x66000000)
+        boldPaint.setShadowLayer(dp(5f), 0f, dp(2f), 0x55000000)
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -152,11 +152,23 @@ class GameView(context: Context) : View(context) {
         if (screen == Screen.PLAY) {
             engine.update(dt)
             logNewRows()
+            logTarget()
             drainEvents()
             if (engine.state == GameState.LOST || engine.state == GameState.WON) {
                 if (endAt == 0f) endAt = time
                 if (time - endAt > 0.45f) finishRun()
             }
+        }
+    }
+
+    private var lastTargetIndex = -2
+
+    private fun logTarget() {
+        val t = engine.nextTarget()
+        val idx = t?.index ?: -1
+        if (idx != lastTargetIndex) {
+            lastTargetIndex = idx
+            Log.i(TAG, "TARGET idx=$idx col=${t?.column ?: -1}")
         }
     }
 
@@ -224,6 +236,7 @@ class GameView(context: Context) : View(context) {
         comboPop = 0f
         shake = 0f
         loggedIndex = 0
+        lastTargetIndex = -2
         engine.start(mode)
         screen = Screen.PLAY
         synth.click()
@@ -298,6 +311,7 @@ class GameView(context: Context) : View(context) {
     // ---------------------------------------------------------------- drawing
 
     override fun onDraw(canvas: Canvas) {
+        drawCanvas = canvas
         val w = width.toFloat()
         val h = height.toFloat()
         var save = -1
@@ -445,6 +459,8 @@ class GameView(context: Context) : View(context) {
         canvas.drawText(shown, w * 0.86f, h * 0.055f, textPaint)
     }
 
+    private var drawCanvas: Canvas? = null
+
     private fun label(
         s: String,
         x: Float,
@@ -455,20 +471,18 @@ class GameView(context: Context) : View(context) {
         bold: Boolean,
         align: Paint.Align = Paint.Align.CENTER
     ) {
-        val p = Paint(if (bold) boldPaint else textPaint)
+        val canvas = drawCanvas ?: return
+        val p = if (bold) boldPaint else textPaint
         p.typeface = if (bold) this.bold else regular
         p.color = color
         p.alpha = alpha
         p.textSize = size
         p.textAlign = align
-        pendingText.add(Triple(s, x to y, p))
+        canvas.drawText(s, x, y, p)
     }
 
-    private val pendingText = ArrayList<Triple<String, Pair<Float, Float>, Paint>>()
-
     private fun flushText(canvas: Canvas) {
-        for (t in pendingText) canvas.drawText(t.first, t.second.first, t.second.second, t.third)
-        pendingText.clear()
+        // Text is drawn immediately; kept so call sites stay readable.
     }
 
     private fun card(canvas: Canvas, r: RectF, radius: Float, fill: Int, stroke: Int) {
